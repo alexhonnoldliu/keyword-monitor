@@ -1,0 +1,56 @@
+import os
+import sys
+from datetime import datetime
+from scraper import KeywordScraper
+from analyzer import KeywordAnalyzer
+from notifier import EmailNotifier
+
+def main():
+    print(f"""
+    ╔════════════════════════════════════════╗
+    ║     🔍 关键词监控系统 v1.0              ║
+    ║     运行时间: {datetime.now().strftime('%Y-%m-%d %H:%M')}     ║
+    ╚════════════════════════════════════════╝
+    """)
+    
+    # 1. 抓取关键词
+    scraper = KeywordScraper()
+    keywords = scraper.scrape_all()
+    
+    # 2. 分析关键词
+    analyzer = KeywordAnalyzer()
+    counter = analyzer.count_frequency(keywords)
+    anomalies = analyzer.detect_anomalies(counter)
+    
+    # 3. 输出结果
+    print("\n📊 今日热门关键词 TOP 20:")
+    print("-" * 40)
+    for i, (keyword, count) in enumerate(counter.most_common(20), 1):
+        print(f"{i:2d}. {keyword:<20s} {count:4d} 次")
+    
+    if anomalies:
+        print(f"\n⚠️  发现 {len(anomalies)} 个异常关键词:")
+        print("-" * 60)
+        for a in anomalies:
+            print(f"• {a['keyword']}: 当前{a['count']}次 (历史均值{a['mean']}, 增长{a['increase']}%)")
+        
+        # 4. 发送邮件通知
+        sender_email = os.environ.get('SENDER_EMAIL')
+        sender_password = os.environ.get('SENDER_PASSWORD')
+        receiver_email = os.environ.get('RECEIVER_EMAIL')
+        
+        if all([sender_email, sender_password, receiver_email]):
+            notifier = EmailNotifier(sender_email, sender_password, receiver_email)
+            notifier.send_alert(anomalies, counter.most_common(10))
+        else:
+            print("\n⚠️  邮件配置不完整，跳过邮件通知")
+            print("请在 GitHub Secrets 中设置: SENDER_EMAIL, SENDER_PASSWORD, RECEIVER_EMAIL")
+    else:
+        print("\n✅ 未发现异常关键词，无需发送告警")
+    
+    print(f"\n{'='*60}")
+    print("监控任务完成！")
+    print(f"{'='*60}\n")
+
+if __name__ == "__main__":
+    main()
