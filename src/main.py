@@ -1,6 +1,10 @@
 import os
 import sys
 from datetime import datetime
+
+# Add src directory to path for proper imports
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__))))
+
 from scraper import KeywordScraper
 from analyzer import KeywordAnalyzer
 from notifier import EmailNotifier
